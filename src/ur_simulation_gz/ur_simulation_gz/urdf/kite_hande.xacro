@@ -1,0 +1,166 @@
+<?xml version="1.0"?>
+<!--
+  Robotiq Hand-E (with IO coupler) for the Gazebo sim.
+
+  Geometry and meshes come from robotiq_hande_description (AGH-CEAI, jazzy 0.2.0).
+  We don't call its robotiq_hande_gripper macro because:
+    * it always emits its own <ros2_control> with mock_components / the serial driver,
+      which gz_ros2_control can't load -> here it's a gz_ros2_control/GazeboSimSystem
+    * finger inertias are 1e-9, which makes the physics unstable -> box inertias from mesh bounds
+    * finger collisions are meshes -> boxes over the pads (stable contacts in Gazebo)
+    * uses global <xacro:arg> inside the macro -> plain properties
+    * package:// mesh URIs -> file:// absolute, same as ur_description's force_abs_paths
+
+  Joints - robotiq_hande_left_finger_joint (commanded, 0 = closed, 0.025 = open per finger,
+  50 mm total stroke); robotiq_hande_right_finger_joint mimics it.
+  TCP - ${prefix}robotiq_hande_end, 156.5 mm out from tool0 at the fingertip centre.
+
+  Comments inside the macros end up in the URDF, which launch parses as YAML first:
+  don't write "word: value" in them.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+
+  <xacro:property name="hande_mesh_dir" value="file://$(find robotiq_hande_description)/meshes"/>
+
+  <!-- Hand-E specs (m, kg) -->
+  <xacro:property name="hande_coupler_height" value="0.011"/>   <!-- tool0 -> Hand-E base -->
+  <xacro:property name="hande_coupler_shell" value="0.0169"/>
+  <xacro:property name="hande_coupler_cutoff" value="0.003"/>
+  <xacro:property name="hande_coupler_mass" value="0.119"/>
+  <xacro:property name="hande_height" value="0.099"/>           <!-- base -> finger joint -->
+  <xacro:property name="hande_radius" value="0.0375"/>
+  <xacro:property name="hande_mass" value="0.86387"/>
+  <xacro:property name="hande_tcp" value="0.0465"/>             <!-- finger joint -> fingertip centre -->
+  <xacro:property name="hande_stroke" value="0.025"/>           <!-- per finger -->
+  <xacro:property name="finger_mass" value="0.03804"/>
+
+  <xacro:macro name="hande_cylinder_inertial" params="radius height mass z">
+    <inertial>
+      <origin xyz="0 0 ${z}" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass / 12.0 * (3 * radius * radius + height * height)}" ixy="0" ixz="0"
+               iyy="${mass / 12.0 * (3 * radius * radius + height * height)}" iyz="0"
+               izz="${0.5 * mass * radius * radius}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- one finger; side = 1 (left, +x) or -1 (right, mesh turned 180 deg about z) -->
+  <xacro:macro name="hande_finger" params="prefix side">
+    <xacro:property name="name" value="${'left' if side == 1 else 'right'}"/>
+    <link name="${prefix}robotiq_hande_${name}_finger">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 ${0 if side == 1 else pi}"/>
+        <geometry><mesh filename="${hande_mesh_dir}/finger.dae"/></geometry>
+      </visual>
+      <!-- pad box from finger_collision.dae bounds (x 0..0.011, y +-0.0106, z 0.006..0.0476) -->
+      <collision>
+        <origin xyz="${side * 0.0055} 0 0.0268" rpy="0 0 0"/>
+        <geometry><box size="0.011 0.0212 0.0416"/></geometry>
+      </collision>
+      <!-- box inertia over the finger.dae bounds (0.045 x 0.031 x 0.062) -->
+      <inertial>
+        <origin xyz="${side * -0.011} 0 0.0156" rpy="0 0 0"/>
+        <mass value="${finger_mass}"/>
+        <inertia ixx="${finger_mass / 12.0 * (0.031**2 + 0.062**2)}" ixy="0" ixz="0"
+                 iyy="${finger_mass / 12.0 * (0.045**2 + 0.062**2)}" iyz="0"
+                 izz="${finger_mass / 12.0 * (0.045**2 + 0.031**2)}"/>
+      </inertial>
+    </link>
+
+    <joint name="${prefix}robotiq_hande_${name}_finger_joint" type="prismatic">
+      <origin xyz="0 0 ${hande_height}" rpy="0 0 0"/>
+      <parent link="${prefix}robotiq_hande_link"/>
+      <child link="${prefix}robotiq_hande_${name}_finger"/>
+      <axis xyz="${side} 0 0"/>
+      <limit effort="130" lower="0.0" upper="${hande_stroke}" velocity="0.15"/>
+      <dynamics damping="1.0" friction="0.0"/>
+      <xacro:if value="${side == -1}">
+        <mimic joint="${prefix}robotiq_hande_left_finger_joint" multiplier="1" offset="0"/>
+      </xacro:if>
+    </joint>
+
+    <!-- grippy pads so pieces don't slide out -->
+    <gazebo reference="${prefix}robotiq_hande_${name}_finger">
+      <mu1>1.5</mu1>
+      <mu2>1.5</mu2>
+      <kp>1e6</kp>
+      <kd>100</kd>
+      <minDepth>0.001</minDepth>
+      <maxVel>0.0</maxVel>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:macro name="kite_hande" params="prefix parent initial_opening:=0.025 *origin">
+    <joint name="${prefix}robotiq_hande_coupler_joint" type="fixed">
+      <xacro:insert_block name="origin"/>
+      <parent link="${parent}"/>
+      <child link="${prefix}robotiq_hande_coupler"/>
+    </joint>
+
+    <link name="${prefix}robotiq_hande_coupler">
+      <visual>
+        <geometry><mesh filename="${hande_mesh_dir}/io_coupler.dae"/></geometry>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${hande_coupler_shell / 2 - hande_coupler_cutoff}" rpy="0 0 0"/>
+        <geometry><cylinder length="${hande_coupler_shell}" radius="${hande_radius + 0.001}"/></geometry>
+      </collision>
+      <xacro:hande_cylinder_inertial radius="${hande_radius}" height="${hande_coupler_shell}"
+        mass="${hande_coupler_mass}" z="${hande_coupler_shell / 2 - hande_coupler_cutoff}"/>
+    </link>
+
+    <joint name="${prefix}robotiq_hande_base_joint" type="fixed">
+      <origin xyz="0 0 ${hande_coupler_height}" rpy="0 0 0"/>
+      <parent link="${prefix}robotiq_hande_coupler"/>
+      <child link="${prefix}robotiq_hande_link"/>
+    </joint>
+
+    <link name="${prefix}robotiq_hande_link">
+      <visual>
+        <geometry><mesh filename="${hande_mesh_dir}/hande.dae"/></geometry>
+      </visual>
+      <!-- body only (stops at the finger slots) so it never overlaps the finger pads -->
+      <collision>
+        <origin xyz="0 0 ${hande_height / 2}" rpy="0 0 0"/>
+        <geometry><cylinder length="${hande_height}" radius="${hande_radius + 0.001}"/></geometry>
+      </collision>
+      <xacro:hande_cylinder_inertial radius="${hande_radius}" height="${hande_height}"
+        mass="${hande_mass}" z="${hande_height / 2}"/>
+    </link>
+
+    <xacro:hande_finger prefix="${prefix}" side="1"/>
+    <xacro:hande_finger prefix="${prefix}" side="-1"/>
+
+    <!-- tool centre point between the fingertips -->
+    <joint name="${prefix}robotiq_hande_end_joint" type="fixed">
+      <origin xyz="0 0 ${hande_height + hande_tcp}" rpy="0 0 0"/>
+      <parent link="${prefix}robotiq_hande_link"/>
+      <child link="${prefix}robotiq_hande_end"/>
+    </joint>
+    <link name="${prefix}robotiq_hande_end"/>
+
+    <!-- Gazebo hardware for the fingers (separate system from the arm) -->
+    <ros2_control name="${prefix}robotiq_hande" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      </hardware>
+      <joint name="${prefix}robotiq_hande_left_finger_joint">
+        <command_interface name="position">
+          <param name="min">0.0</param>
+          <param name="max">${hande_stroke}</param>
+        </command_interface>
+        <state_interface name="position">
+          <param name="initial_value">${initial_opening}</param>
+        </state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+      <!-- mimic joint (gz_ros2_control drives it from the URDF mimic tag), state only -->
+      <joint name="${prefix}robotiq_hande_right_finger_joint">
+        <state_interface name="position">
+          <param name="initial_value">${initial_opening}</param>
+        </state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+    </ros2_control>
+  </xacro:macro>
+</robot>

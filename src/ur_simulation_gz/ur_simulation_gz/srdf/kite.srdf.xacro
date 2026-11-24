@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UR arm SRDF from ur_moveit_config + the Robotiq Hand-E (urdf/kite_hande.xacro) -->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
+  <xacro:arg name="name" default="ur"/>
+
+  <xacro:include filename="$(find ur_moveit_config)/srdf/ur_macro.srdf.xacro"/>
+  <xacro:ur_srdf/>
+
+  <!-- right finger mimics the left one, so the group is a single DOF -->
+  <group name="gripper">
+    <link name="robotiq_hande_coupler"/>
+    <link name="robotiq_hande_link"/>
+    <link name="robotiq_hande_end"/>
+    <joint name="robotiq_hande_left_finger_joint"/>
+    <joint name="robotiq_hande_right_finger_joint"/>
+  </group>
+  <group_state name="open" group="gripper">
+    <joint name="robotiq_hande_left_finger_joint" value="0.025"/>
+  </group_state>
+  <group_state name="closed" group="gripper">
+    <joint name="robotiq_hande_left_finger_joint" value="0.0"/>
+  </group_state>
+
+  <end_effector name="hande" parent_link="tool0" group="gripper" parent_group="ur_manipulator"/>
+
+  <!-- hand is rigidly bolted to wrist_3 / its own parts touch by design -->
+  <disable_collisions link1="robotiq_hande_coupler" link2="wrist_3_link" reason="Adjacent"/>
+  <disable_collisions link1="robotiq_hande_coupler" link2="robotiq_hande_link" reason="Adjacent"/>
+  <disable_collisions link1="robotiq_hande_coupler" link2="robotiq_hande_left_finger" reason="Never"/>
+  <disable_collisions link1="robotiq_hande_coupler" link2="robotiq_hande_right_finger" reason="Never"/>
+  <disable_collisions link1="robotiq_hande_link" link2="wrist_3_link" reason="Never"/>
+  <disable_collisions link1="robotiq_hande_link" link2="robotiq_hande_left_finger" reason="Adjacent"/>
+  <disable_collisions link1="robotiq_hande_link" link2="robotiq_hande_right_finger" reason="Adjacent"/>
+  <!-- pads touch when fully closed on nothing -->
+  <disable_collisions link1="robotiq_hande_left_finger" link2="robotiq_hande_right_finger" reason="Default"/>
+  <disable_collisions link1="robotiq_hande_left_finger" link2="wrist_3_link" reason="Never"/>
+  <disable_collisions link1="robotiq_hande_right_finger" link2="wrist_3_link" reason="Never"/>
+  <disable_collisions link1="robotiq_hande_coupler" link2="wrist_2_link" reason="Never"/>
+</robot>

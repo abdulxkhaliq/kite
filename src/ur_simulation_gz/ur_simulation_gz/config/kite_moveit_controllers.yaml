@@ -1,0 +1,37 @@
+# MoveIt controller config for the Gazebo sim.
+# ur_moveit_config's default sends trajectories to scaled_joint_trajectory_controller,
+# which only exists on the real robot driver. The sim runs joint_trajectory_controller
+# (see ur_controllers.yaml / ur_sim_control.launch.py), so point MoveIt at that.
+moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+
+trajectory_execution:
+  allowed_execution_duration_scaling: 1.2
+  allowed_goal_duration_margin: 0.5
+  allowed_start_tolerance: 0.01
+  execution_duration_monitoring: false
+
+moveit_simple_controller_manager:
+  controller_names:
+    - joint_trajectory_controller
+    - gripper_controller
+
+  joint_trajectory_controller:
+    action_ns: follow_joint_trajectory
+    type: FollowJointTrajectory
+    default: true
+    joints:
+      - shoulder_pan_joint
+      - shoulder_lift_joint
+      - elbow_joint
+      - wrist_1_joint
+      - wrist_2_joint
+      - wrist_3_joint
+
+  # Robotiq Hand-E (position_controllers/GripperActionController)
+  gripper_controller:
+    action_ns: gripper_cmd
+    type: GripperCommand
+    max_effort: 130.0
+    default: true
+    joints:
+      - robotiq_hande_left_finger_joint
