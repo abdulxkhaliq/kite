@@ -24,6 +24,9 @@
   <xacro:arg name="safety_k_position" default="20"/>
 
   <xacro:arg name="use_hande" default="true"/>  <!-- Robotiq Hand-E on tool0 -->
+  <!-- the arm starts in the KITE home pose (same file as MoveIt's home state) -->
+  <xacro:arg name="initial_positions_file" default="$(find ur_simulation_gz)/config/kite_home.yaml"/>
+  <xacro:property name="initial_positions_file" value="$(arg initial_positions_file)"/>
   <xacro:arg name="simulation_controllers" default="" />
   <xacro:arg name="ros_namespace" default="" />
 
@@ -94,5 +97,6 @@
     name="$(arg name)"
     tf_prefix="$(arg tf_prefix)"
     transmission_hw_interface="$(arg transmission_hw_interface)"
+    initial_positions="${xacro.load_yaml(initial_positions_file)}"
   />
 </robot>

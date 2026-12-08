@@ -33,7 +33,7 @@ from shape_msgs.msg import SolidPrimitive
 from tf2_ros import Buffer, TransformListener
 
 SQUARE = 0.04         # m, square edge
-BOARD_TOP = 0.04      # m, playing surface above the chessboard frame origin
+BOARD_TOP = 0.025     # m, playing surface above the chessboard frame origin (board is 2.5 cm thick)
 SQUARE_RE = re.compile(r'^([a-h])([1-8])$')
 
 ERROR_NAMES = {v: k for k, v in vars(MoveItErrorCodes).items()

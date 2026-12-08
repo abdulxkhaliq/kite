@@ -5,18 +5,20 @@
     <link name="board">
       <visual name="visual">
         <!-- GLB is Y-up (SolidWorks export); roll +90deg maps it to Gazebo Z-up.
-             xy offset centers the 0.38 m board on the model origin; top surface at z=0.04 -->
+             xy offset centers the 0.38 m board on the model origin.
+             The GLB is 0.04 m thick; the real board is 0.025 m, so mesh Y (= height) is
+             scaled by 0.625 -> top surface at z=0.025 -->
         <pose>0.09364 0.14619 0 1.5707963 0 0</pose>
         <geometry>
           <mesh>
             <uri>model://chessboard/chessboard.glb</uri>
-            <scale>1 1 1</scale>
+            <scale>1 0.625 1</scale>
           </mesh>
         </geometry>
       </visual>
       <collision name="collision">
-        <pose>0 0 0.02 0 0 0</pose>
-        <geometry><box><size>0.38 0.38 0.04</size></box></geometry>
+        <pose>0 0 0.0125 0 0 0</pose>
+        <geometry><box><size>0.38 0.38 0.025</size></box></geometry>
       </collision>
     </link>
   </model>

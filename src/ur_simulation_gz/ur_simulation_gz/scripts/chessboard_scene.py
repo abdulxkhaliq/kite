@@ -21,7 +21,8 @@ from tf2_ros import StaticTransformBroadcaster
 from visualization_msgs.msg import Marker
 
 BOARD_SIZE = 0.38    # m, outer frame (from the GLB bounds)
-BOARD_HEIGHT = 0.04  # m, top surface height
+BOARD_HEIGHT = 0.025  # m, top surface height (measured board)
+MESH_HEIGHT = 0.04    # m, thickness of chessboard.glb (scaled down to BOARD_HEIGHT)
 
 
 class ChessboardScene(Node):
@@ -65,7 +66,8 @@ class ChessboardScene(Node):
         # same as the <visual><pose> in model.sdf: GLB is Y-up, re-center on origin
         m.pose.position.x, m.pose.position.y = 0.09364, 0.14619
         m.pose.orientation.x = m.pose.orientation.w = math.sqrt(0.5)
-        m.scale.x = m.scale.y = m.scale.z = 1.0
+        m.scale.x = m.scale.z = 1.0
+        m.scale.y = BOARD_HEIGHT / MESH_HEIGHT  # mesh Y is the height (same scale as model.sdf)
         m.color.a = 0.0  # 0 alpha + embedded materials -> use the GLB textures
         self.marker_pub.publish(m)
 

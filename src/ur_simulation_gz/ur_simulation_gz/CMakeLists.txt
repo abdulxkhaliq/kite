@@ -14,7 +14,8 @@ install(DIRECTORY config launch models srdf urdf
   DESTINATION share/${PROJECT_NAME}
 )
 
-install(PROGRAMS scripts/chessboard_scene.py scripts/move_to_square.py
+install(PROGRAMS scripts/chessboard_scene.py scripts/move_to_square.py scripts/chess_player.py
+  scripts/chess_gui.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

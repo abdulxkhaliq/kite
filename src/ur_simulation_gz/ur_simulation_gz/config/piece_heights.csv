@@ -1,0 +1,11 @@
+# Chess piece dimensions for chess_player.py, in metres (Milestone 1, Table IV, measured).
+# height_m: bottom of the base to the top.  base_diameter_m: widest part (the base).
+# symbol is the python-chess letter (p n b r q k); colour doesn't matter.
+# Board: 2.5 cm thick, 4 cm squares, 32 x 32 cm playing area, 3 cm border.
+piece,symbol,height_m,base_diameter_m
+king,k,0.075,0.030
+queen,q,0.066,0.029
+bishop,b,0.057,0.024
+knight,n,0.055,0.024
+rook,r,0.043,0.024
+pawn,p,0.035,0.020
