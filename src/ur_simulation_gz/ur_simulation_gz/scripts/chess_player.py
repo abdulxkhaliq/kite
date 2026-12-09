@@ -3,6 +3,8 @@
 
     ros2 run ur_simulation_gz chess_player.py --ros-args -p use_sim_time:=true
     ros2 run ur_simulation_gz chess_player.py --ros-args -p use_sim_time:=true -p human_color:=black
+    # real robot (kite_real.launch.py): no sim time, start slow
+    ros2 run ur_simulation_gz chess_player.py --ros-args -p velocity_scaling:=0.1 -p acceleration_scaling:=0.1
 
 Loop: home pose -> wait for your move (UCI, e.g. e2e4, e7e8q) -> the robot plays it ->
 home -> Stockfish's reply, played by the robot -> home -> wait for your next move ...

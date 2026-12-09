@@ -90,7 +90,7 @@
     </gazebo>
   </xacro:macro>
 
-  <xacro:macro name="kite_hande" params="prefix parent initial_opening:=0.025 *origin">
+  <xacro:macro name="kite_hande" params="prefix parent initial_opening:=0.025 gz_control:=true *origin">
     <joint name="${prefix}robotiq_hande_coupler_joint" type="fixed">
       <xacro:insert_block name="origin"/>
       <parent link="${parent}"/>
@@ -139,7 +139,9 @@
     </joint>
     <link name="${prefix}robotiq_hande_end"/>
 
-    <!-- Gazebo hardware for the fingers (separate system from the arm) -->
+    <!-- Gazebo hardware for the fingers (separate system from the arm). Off on the real
+         robot, where the Hand-E is driven through the Robotiq URCap (hande_urcap_bridge.py). -->
+    <xacro:if value="${gz_control}">
     <ros2_control name="${prefix}robotiq_hande" type="system">
       <hardware>
         <plugin>gz_ros2_control/GazeboSimSystem</plugin>
@@ -162,5 +164,6 @@
         <state_interface name="velocity"/>
       </joint>
     </ros2_control>
+    </xacro:if>
   </xacro:macro>
 </robot>

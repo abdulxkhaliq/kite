@@ -1,5 +1,6 @@
 import os
-from ament_index_python.packages import get_package_share_directory
+import sys
+from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
 from launch import LaunchDescription
 from launch.conditions import IfCondition, UnlessCondition
 from launch.actions import (AppendEnvironmentVariable, DeclareLaunchArgument,
@@ -11,6 +12,9 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from moveit_configs_utils import MoveItConfigsBuilder
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kite_launch_common import running_conflicts, sim_channel  # noqa: E402
+
 UR_TYPE = 'ur12e'
 
 # Board center relative to the robot base (base_link sits at the world origin).
@@ -21,57 +25,49 @@ BOARD_POSE = {'board_x': '0.6', 'board_y': '0.0', 'board_z': '0.0', 'board_yaw':
 # and the sim's nodes then never find each other. Run `ros-home` before launching.
 
 
-def _sim_channel(environ):
-    """(ROS domain, gz partition): sims only interfere when both match."""
-    return environ.get('ROS_DOMAIN_ID', '0') or '0', environ.get('GZ_PARTITION', '')
-
-
-def _running_sim_processes():
-    """PIDs + command lines of running Gazebo servers/GUIs and move_group nodes on the same
-    ROS domain + gz partition as this launch. Looks at the actual program (argv), not the
-    whole command line, so shells or editors that merely mention 'gz sim' don't count."""
-    mine = _sim_channel(os.environ)
-    found = []
-    for pid in filter(str.isdigit, os.listdir('/proc')):
-        try:
-            with open(f'/proc/{pid}/cmdline', 'rb') as f:
-                argv = [a.decode(errors='replace') for a in f.read().split(b'\0') if a]
-        except OSError:
-            continue
-        if not argv:
-            continue
-        prog = [os.path.basename(a) for a in argv[:3]]
-        is_gz_sim = (('gz' in prog[:2] and 'sim' in argv[1:3])   # gz sim ... / ruby .../gz sim ...
-                     or argv[0].startswith('gz sim'))           # server renames itself 'gz sim -s ...'
-        is_move_group = prog[0] == 'move_group'
-        if not (is_gz_sim or is_move_group):
-            continue
-        try:
-            with open(f'/proc/{pid}/environ', 'rb') as f:
-                env = dict(kv.decode(errors='replace').split('=', 1)
-                           for kv in f.read().split(b'\0') if b'=' in kv)
-        except OSError:
-            env = {}                       # can't tell -> assume it collides
-        if not env or _sim_channel(env) == mine:
-            found.append(f'{pid}  {" ".join(argv)[:120]}')
-    return found
-
-
-def _refuse_if_sim_running():
-    """A second sim shares gz-transport and /controller_manager with the first one:
-    the robot gets spawned into the old world and the spawners fight. Fail early instead."""
-    running = _running_sim_processes()
-    if running:
+def _refuse_if_conflicting():
+    """Fail early instead of starting a sim that would talk to something else's robot.
+    - a second sim shares gz-transport and /controller_manager with the first one: the
+      robot gets spawned into the old world and the spawners fight.
+    - a real UR driver on the same ROS domain is worse: the sim's spawners load/activate
+      controllers on the REAL robot, MoveIt picks up the real /robot_description (no
+      gripper) and sends trajectories to the real controller manager."""
+    sims, drivers = running_conflicts()
+    domain = sim_channel(os.environ)[0]
+    if drivers:
+        raise RuntimeError(
+            f'a REAL robot driver is running on the same ROS domain ({domain}) as this sim:\n  '
+            + '\n  '.join(drivers) +
+            '\nThe sim would send controller/trajectory commands to the real robot. Either stop '
+            'the driver, or run the sim on its own domain, e.g.\n'
+            '  ROS_DOMAIN_ID=57 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST '
+            'ros2 launch ur_simulation_gz kite_sim.launch.py\n'
+            '(use the same ROS_DOMAIN_ID in every shell that talks to the sim: chess_player, '
+            'move_to_square, ros2 topic ...)')
+    if sims:
         raise RuntimeError(
             'another Gazebo / MoveIt sim is already running (maybe a gui:=false one with '
-            'no windows, or a gz server left over after Ctrl-C):\n  ' + '\n  '.join(running) +
+            'no windows, or a gz server left over after Ctrl-C):\n  ' + '\n  '.join(sims) +
             '\nStop it with Ctrl-C in its terminal (or kill those PIDs), then launch again.'
             '\n(To run two sims side by side, give this one its own channel, e.g.\n'
             '  ROS_DOMAIN_ID=57 GZ_PARTITION=sim2 ros2 launch ur_simulation_gz kite_sim.launch.py)')
 
 
+def _require_gz_ros2_control():
+    """Without the gz_ros2_control plugin Gazebo has no /controller_manager: the arm never
+    moves and the spawners hang (or, worse, find some other controller manager on the
+    network). Gazebo only logs this as one easy-to-miss line, so check up front."""
+    try:
+        get_package_share_directory('gz_ros2_control')
+    except PackageNotFoundError:
+        raise RuntimeError(
+            'gz_ros2_control is not installed, so Gazebo cannot run the robot controllers.\n'
+            'Install it:  sudo apt install ros-jazzy-gz-ros2-control') from None
+
+
 def generate_launch_description():
-    _refuse_if_sim_running()
+    _require_gz_ros2_control()
+    _refuse_if_conflicting()
     # models/ is installed into this package's share dir (see CMakeLists.txt)
     sim_share = get_package_share_directory('ur_simulation_gz')
     moveit_share = get_package_share_directory('ur_moveit_config')
@@ -127,6 +123,11 @@ def generate_launch_description():
         *([LogInfo(msg='WARNING: ROS_DISCOVERY_SERVER is set (lab mode) - the sim nodes will '
                        'not find each other. Ctrl-C, run `ros-home`, launch again.')]
           if os.environ.get('ROS_DISCOVERY_SERVER') else []),
+        *([LogInfo(msg='WARNING: sim is on ROS domain 0 with subnet-wide discovery - any other '
+                       'lab machine on domain 0 (e.g. a real robot driver) will see and talk to these '
+                       'nodes. Safer: ROS_DOMAIN_ID=<unique> ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST')]
+          if sim_channel(os.environ)[0] == '0'
+          and os.environ.get('ROS_AUTOMATIC_DISCOVERY_RANGE', 'SUBNET') != 'LOCALHOST' else []),
         LogInfo(condition=UnlessCondition(gui),
                 msg='gui:=false -> headless: no Gazebo or RViz windows will open'),
         # lets Gazebo resolve model://chessboard
