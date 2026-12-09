@@ -4,9 +4,9 @@
 #   scripts/chess_player.py -> default home_joints (back here after every move)
 # Fingertips (robotiq_hande_end) at world (0.45, 0, 0.40), pointing straight down,
 # turned 45 deg about vertical (from /compute_ik, elbow up).
-shoulder_pan_joint: -0.397
-shoulder_lift_joint: -2.034
-elbow_joint: 2.132
-wrist_1_joint: -1.669
-wrist_2_joint: -1.571
-wrist_3_joint: -2.754
+shoulder_pan_joint: -0.009
+shoulder_lift_joint: -1.570
+elbow_joint: -1.570
+wrist_1_joint: -1.570
+wrist_2_joint: 1.570
+wrist_3_joint: 3.463
