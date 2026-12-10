@@ -28,10 +28,11 @@ MESH_HEIGHT = 0.04    # m, thickness of chessboard.glb (scaled down to BOARD_HEI
 class ChessboardScene(Node):
     def __init__(self):
         super().__init__('chessboard_scene')
-        x = self.declare_parameter('x', 0.6).value
-        y = self.declare_parameter('y', 0.0).value
-        z = self.declare_parameter('z', 0.0).value
-        yaw = self.declare_parameter('yaw', 0.0).value
+        # defaults = the measured real board (kite_sim.launch.py BOARD_POSE)
+        x = self.declare_parameter('x', -0.838).value
+        y = self.declare_parameter('y', 0.021).value
+        z = self.declare_parameter('z', 0.013).value
+        yaw = self.declare_parameter('yaw', -3.1205).value
         self.world = self.declare_parameter('world_frame', 'world').value
 
         self._publish_tf(x, y, z, yaw)

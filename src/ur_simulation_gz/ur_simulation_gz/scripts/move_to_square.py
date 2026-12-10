@@ -7,9 +7,10 @@
 Square layout (from the GLB: 0.32 m playing area, 8 x 0.04 m squares, dark a1),
 in the `chessboard` TF frame published by chessboard_scene.py:
     files a..h run along +x, ranks 1..8 along +y, a1 is the (-x, -y) corner,
-    so white sits on the board's -y edge. With the default board_yaw:=0 that
-    is the robot's right; launch with board_yaw:=-1.5708 to have white
-    (rank 1) nearest the robot.
+    so white sits on the board's -y edge. With the default (measured) pose,
+    board_x:=-0.838 board_yaw:=-3.1205, the board is in front of the home pose
+    (-x of base_link), the a-file is nearest the robot and rank 1 is on the
+    robot's +y side.
 
 The goal is a pose for robotiq_hande_end (fingertip centre) pointing straight
 down, `hover_height` above the board surface, sent to MoveIt's move_group

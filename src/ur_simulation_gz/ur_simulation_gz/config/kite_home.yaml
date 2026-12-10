@@ -2,8 +2,8 @@
 #   urdf/ur_gz.urdf.xacro   -> the arm spawns here in Gazebo (initial joint positions)
 #   srdf/kite.srdf.xacro    -> MoveIt's "home" state (RViz: Planning > Goal State > home)
 #   scripts/chess_player.py -> default home_joints (back here after every move)
-# Fingertips (robotiq_hande_end) at world (0.45, 0, 0.40), pointing straight down,
-# turned 45 deg about vertical (from /compute_ik, elbow up).
+# Matches the real UR12e's home. Fingertips (robotiq_hande_end) at world (-0.69, 0.18, 0.52),
+# pointing straight down, above the board's near edge (the board is along -x of base_link).
 shoulder_pan_joint: -0.009
 shoulder_lift_joint: -1.570
 elbow_joint: -1.570

@@ -18,8 +18,10 @@ from kite_launch_common import running_conflicts, sim_channel  # noqa: E402
 UR_TYPE = 'ur12e'
 
 # Board center relative to the robot base (base_link sits at the world origin).
-# Change these defaults, or override at launch: board_x:=0.5 board_y:=0.1
-BOARD_POSE = {'board_x': '0.6', 'board_y': '0.0', 'board_z': '0.0', 'board_yaw': '0.0'}
+# Defaults = the board MEASURED on the real UR12e (same values as for kite_real.launch.py), so
+# the sim board sits where the real one does: in front of the home pose, along -x of base_link.
+# Override at launch, e.g. board_x:=-0.80 board_yaw:=3.1416
+BOARD_POSE = {'board_x': '-0.838', 'board_y': '0.021', 'board_z': '0.013', 'board_yaw': '-3.1205'}
 
 # NOTE: lab-mode shells (turtlebot4_discovery) route DDS discovery through the lab server
 # and the sim's nodes then never find each other. Run `ros-home` before launching.

@@ -2,7 +2,7 @@
 MoveIt + RViz + the measured chessboard. The real-robot counterpart of kite_sim.launch.py;
 chess_player.py / move_to_square.py run against either one unchanged (minus use_sim_time).
 
-    ros2 launch ur_simulation_gz kite_real.launch.py board_x:=0.55 board_y:=0.02 board_yaw:=0.0
+    ros2 launch ur_simulation_gz kite_real.launch.py board_x:=-0.838 board_y:=0.021 board_z:=0.013 board_yaw:=-3.1205
 
 Before launching:
   - stop any other UR driver (ur_control.launch.py) and any sim on this ROS domain:
