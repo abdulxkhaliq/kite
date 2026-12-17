@@ -5,3 +5,19 @@ ros2 run ur_simulation_gz chess_player.py --ros-args -p use_sim_time:=true -p in
 #gui mode with sim on
 
 ros2 run ur_simulation_gz chess_gui.py
+
+
+
+
+
+
+
+
+
+ros2 run ur_simulation_gz chess_player.py --ros-args -p input:=gui
+
+
+ros2 run ur_simulation_gz chess_gui.py
+
+
+ros2 run ur_simulation_gz chess_voice.py --ros-args -p listen:=auto

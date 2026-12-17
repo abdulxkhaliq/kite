@@ -45,6 +45,7 @@ from std_msgs.msg import String
 
 RATE = 16000                      # Hz, what Whisper expects
 FRAME = 480                       # samples, 30 ms
+LISTEN_STATES = ('your_turn', 'waiting_reserve', 'choose_color', 'game_over', 'error')
 # Biases Whisper towards chess words ("knight", not "night"; "e4", not "before")
 PROMPT = ('Chess moves: e2e4, e7e5, knight to f3, Nf3, bishop takes c4, queen to h5, '
           'pawn to d4, rook to e1, king to g1, castle kingside, castle queenside, '
@@ -249,7 +250,7 @@ class ChessVoice(Node):
     def send(self, req):
         self.req_pub.publish(String(data=json.dumps(req)))
 
-    def handle(self, text):
+    def on_transcript(self, text):
         """Act on one transcript. Returns a line for the terminal."""
         status = self.status()
         if status == 'offline':
@@ -328,11 +329,17 @@ def record_auto(mic, node, floor, threshold, max_seconds):
     """Wait for speech (level > threshold x noise floor), stop after 0.8 s of quiet."""
     level = max(floor * threshold, 300.0)
     pre, speech, quiet, loud = [], [], 0, 0
+    shown = None
     while rclpy.ok():
         f = mic.frame()
-        if node.status() not in ('your_turn', 'waiting_reserve', 'choose_color',
-                                 'game_over', 'error'):
-            pre, speech, loud = [], [], 0           # robot moving: don't listen
+        status = node.status()
+        if status != shown:                         # tell the user when we (stop) listen(ing)
+            shown = status
+            print('chess_player is not running (start it with -p input:=gui)' if status == 'offline'
+                  else f'[{status.replace("_", " ")}] ' + ('listening' if status in LISTEN_STATES
+                                                           else 'not listening'), flush=True)
+        if status not in LISTEN_STATES:
+            pre, speech, loud = [], [], 0           # robot moving / no game: don't listen
             continue
         if not speech:
             pre = (pre + [f])[-10:]                 # 0.3 s before the speech starts
@@ -348,11 +355,19 @@ def record_auto(mic, node, floor, threshold, max_seconds):
 
 
 def load_whisper(name, device):
+    # numba (used by whisper) crashes on import next to Ubuntu's python3-coverage 7.4
+    # ("coverage.types has no attribute Tracer"); hide coverage while whisper loads
+    hide_cov = 'coverage' not in sys.modules
+    if hide_cov:
+        sys.modules['coverage'] = None
     try:
         import torch
         import whisper
     except ImportError as e:
         sys.exit(f'{e}. Install Whisper:  pip install --user --break-system-packages openai-whisper')
+    finally:
+        if hide_cov:
+            del sys.modules['coverage']
     device = device or ('cuda' if torch.cuda.is_available() else 'cpu')
     print(f'loading Whisper "{name}" on {device} (first run downloads it)...', flush=True)
     return whisper.load_model(name, device=device), device
@@ -391,7 +406,7 @@ def main():
             if len(audio) < 0.3 * RATE:
                 continue
             text = transcribe(model, device, audio)
-            print(f'heard: "{text}"  ->  {node.handle(text)}', flush=True)
+            print(f'heard: "{text}"  ->  {node.on_transcript(text)}', flush=True)
     except (KeyboardInterrupt, EOFError):
         pass
     except RuntimeError as e:
