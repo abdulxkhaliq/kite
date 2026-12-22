@@ -3,20 +3,28 @@
 <package format="3">
   <name>ur_simulation_gz</name>
   <version>3.0.0</version>
-  <description>Example and configuration files for Gazebo simulation of UR manipulators.</description>
+  <description>
+    KITE: a UR12e with a Robotiq Hand-E that plays chess against Stockfish, in Gazebo and on
+    the real robot (MoveIt pick and place, web GUI, voice input). Built on Universal Robots'
+    ur_simulation_gz package.
+  </description>
 
-  <author>Lovro Ivanov</author>
-  <author email="denis@stoglrobotics.de">Denis Stogl</author>
-  <author email="dipentima@fzi.de">Vincenzo Di Pentima</author>
-
-  <maintainer email="feex@universal-robots.com">Felix Exner</maintainer>
-  <maintainer email="rsk@universal-robots.com">Rune Søe-Knudsen</maintainer>
-  <maintainer email="ros@universal-robots.com">Universal Robots A/S</maintainer>
+  <maintainer email="mohammedabdulkhaliq.02@gmail.com">abdulxkhaliq</maintainer>
 
   <license>BSD-3-Clause</license>
 
-  <url type="bugtracker">https://github.com/UniversalRobots/Universal_Robots_ROS2_GZ_Simulation/issues</url>
-  <url type="repository">https://github.com/UniversalRobots/Universal_Robots_ROS2_GZ_Simulation</url>
+  <url type="repository">https://github.com/abdulxkhaliq/kite</url>
+  <url type="bugtracker">https://github.com/abdulxkhaliq/kite/issues</url>
+  <url type="website">https://github.com/UniversalRobots/Universal_Robots_ROS2_GZ_Simulation</url>
+
+  <author email="mohammedabdulkhaliq.02@gmail.com">abdulxkhaliq</author>
+  <!-- upstream ur_simulation_gz -->
+  <author>Lovro Ivanov</author>
+  <author email="denis@stoglrobotics.de">Denis Stogl</author>
+  <author email="dipentima@fzi.de">Vincenzo Di Pentima</author>
+  <author email="feex@universal-robots.com">Felix Exner</author>
+  <author email="rsk@universal-robots.com">Rune Søe-Knudsen</author>
+  <author email="ros@universal-robots.com">Universal Robots A/S</author>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
@@ -45,6 +53,10 @@
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>control_msgs</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>alsa-utils</exec_depend>
+  <!-- also needed, but rosdep has no key for them (see README): python-chess, stockfish,
+       openai-whisper (chess_voice.py only) -->
   <exec_depend>robotiq_hande_description</exec_depend>
   <exec_depend>rviz2</exec_depend>
   <exec_depend>ur_controllers</exec_depend>
