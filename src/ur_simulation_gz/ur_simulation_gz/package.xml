@@ -57,6 +57,7 @@
   <exec_depend>alsa-utils</exec_depend>
   <!-- also needed, but rosdep has no key for them (see README): python-chess, stockfish,
        openai-whisper (chess_voice.py only) -->
+  <exec_depend>hande_urcap_bridge</exec_depend>
   <exec_depend>robotiq_hande_description</exec_depend>
   <exec_depend>rviz2</exec_depend>
   <exec_depend>ur_controllers</exec_depend>

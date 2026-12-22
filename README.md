@@ -19,7 +19,7 @@ package. The KITE parts are:
 | `scripts/chess_voice.py` | Spoken moves through Whisper ("knight to f3", "e2 e4", "castle kingside") |
 | `scripts/move_to_square.py` | Moves the gripper above a square, for testing |
 | `scripts/chessboard_scene.py` | Adds the board to TF, RViz and the MoveIt planning scene |
-| `scripts/hande_urcap_bridge.py` | Real Hand-E through the Robotiq URCap, with the same ROS interface as the sim |
+| [hande_urcap_bridge](https://github.com/abdulxkhaliq/hande_urcap_bridge) (separate repo, pulled in by `kite.repos`) | Real Hand-E through the Robotiq URCap, with the same ROS interface as the sim |
 | `launch/kite_sim.launch.py`, `launch/kite_real.launch.py` | Sim and real-robot launch files |
 | `urdf/kite_*`, `srdf/`, `config/kite_*`, `models/chessboard` | Arm + Hand-E description, MoveIt config, board model |
 

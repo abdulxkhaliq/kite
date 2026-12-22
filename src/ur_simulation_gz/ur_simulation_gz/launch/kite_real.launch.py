@@ -153,7 +153,7 @@ def generate_launch_description():
                 'use_mock_hardware': LaunchConfiguration('use_mock_hardware'),
                 'launch_rviz': 'false',          # the MoveIt RViz below replaces it
             }.items()),
-        Node(package='ur_simulation_gz', executable='hande_urcap_bridge.py', output='screen',
+        Node(package='hande_urcap_bridge', executable='hande_urcap_bridge.py', output='screen',
              condition=IfCondition(LaunchConfiguration('gripper')),
              parameters=[{'robot_ip': robot_ip,
                           'auto_activate': ParameterValue(LaunchConfiguration('gripper_auto_activate'),
